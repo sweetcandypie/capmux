@@ -170,4 +170,18 @@ async function predict(){ const preds=await model.predict(webcam.canvas); for(le
  *********************/
 async function startAll(facing){ running=false; await connectMQTT().catch(()=>{}); await loadModel(); await startCamera(facing); buildLabels(); running=true; loop(); }
 
-function stopAll(){ running=false; try{ if(webcam) webcam.stop();}catch{} $('#webcam-container').innerHTML=''; $('#label-container').innerHTML=''; $('#cam-state').textContent='stopped'; dot($('#dot-cam'),null); if(mqttClient&&mqttClient.isConnected()){ try{ const
+function stopAll(){ running=false; try{ if(webcam) webcam.stop();}catch{} $('#webcam-container').innerHTML=''; $('#label-container').innerHTML=''; $('#cam-state').textContent='stopped'; dot($('#dot-cam'),null); if(mqttClient&&mqttClient.isConnected()){ try{ const offline=new Paho.MQTT.Message(JSON.stringify({clientId,status:'offline',ts:Date.now()})); offline.destinationName=`${MQTT_TOPIC}/status`; offline.retained=true; mqttClient.send(offline);}catch{} try{mqttClient.disconnect();}catch{} } $('#mqtt-state').textContent='disconnected'; dot($('#dot-mqtt'),null); $('#sub-state').textContent='not subscribed'; dot($('#dot-sub'),null); }
+
+/*********************
+ * Events
+ *********************/
+$('#btn-start-back').onclick=()=>startAll('environment');
+$('#btn-start-front').onclick=()=>startAll('user');
+$('#btn-stop').onclick=()=>stopAll();
+$('#btn-test-pub').onclick=()=>safePublish('TEST:'+Date.now());
+$('#btn-clear-log').onclick=()=>{ $('#log').innerHTML=''; };
+$('#cfg-broker').textContent=`wss://${MQTT_HOST}:${MQTT_PORT}${MQTT_PATH}`;
+$('#cfg-topic').textContent=MQTT_TOPIC;
+</script>
+</body>
+</html>
